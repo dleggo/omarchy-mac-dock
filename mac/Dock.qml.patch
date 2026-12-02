@@ -1,0 +1,20 @@
+--- a/Dock.qml
++++ b/Dock.qml
+@@ -17,8 +17,15 @@
+   property var manifest: null
+ 
+   readonly property var appLibrary: shell ? shell.appLibrary : null
+-  readonly property var dockConfig: shell && shell.shellConfig && shell.shellConfig.dock ? shell.shellConfig.dock : ({})
+-  readonly property var defaultDockConfig: shell && shell.defaultsConfig && shell.defaultsConfig.dock ? shell.defaultsConfig.dock : ({})
++  // derek.dock: a cloned plugin is handed a shell without shellConfig, so the
++  // clone reads the dock settings from shell.json itself (mac/README.md).
++  WatchedFile { id: userShellFile; path: Quickshell.env("HOME") + "/.config/omarchy/shell.json" }
++  WatchedFile { id: defaultShellFile; path: (Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy") + "/config/omarchy/shell.json" }
++  function dockSectionOf(text) {
++    try { var config = JSON.parse(text); return config && config.dock ? config.dock : ({}) } catch (e) { return ({}) }
++  }
++  readonly property var dockConfig: shell && shell.shellConfig ? (shell.shellConfig.dock || ({})) : dockSectionOf(userShellFile.text)
++  readonly property var defaultDockConfig: shell && shell.defaultsConfig ? (shell.defaultsConfig.dock || ({})) : dockSectionOf(defaultShellFile.text)
+   readonly property string position: DockModel.normalizePosition(dockConfig.position)
+   readonly property bool vertical: DockModel.isVertical(position)
+   readonly property string visibility: DockModel.normalizeVisibility(dockConfig.visibility, dockConfig.autohide)

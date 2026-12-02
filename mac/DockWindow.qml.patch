@@ -1,0 +1,128 @@
+--- a/DockWindow.qml
++++ b/DockWindow.qml
+@@ -78,7 +78,11 @@
+   readonly property bool tucked: autohide && !(revealed || menuOpen || dragging || movingDock || holdOpen || insertIndex >= 0)
+   readonly property bool contentShown: shown && !tucked
+ 
+-  readonly property int gap: Style.spacing.xs
++  // derek.dock: room between the icons and the shelf's edge, beyond the
++  // slots' own inset. The shelf grows outward by this, so the gap grows with
++  // it and the shelf still floats Style.spacing.md off the screen edge.
++  readonly property int shelfPad: Style.spacing.md
++  readonly property int gap: Style.spacing.md + shelfPad
+   readonly property int iconSize: Math.round(36 * Style.fontScale)
+   // Each app has a square slot with its icon in the middle, and the slots run
+   // straight to the edge of the dock.
+@@ -374,6 +378,8 @@
+   mask: Region {
+     item: window.contentShown ? body : null
+ 
++    Region { item: window.contentShown ? macShelf : null }
++
+     Region { item: window.shown && window.autohide ? edgeTrigger : null }
+     Region { item: menu.visible ? menu : null }
+     Region { item: submenu.visible ? submenu : null }
+@@ -449,7 +455,8 @@
+     Component.onCompleted: placeDense()
+     property color tint: Commons.Color.background
+ 
+-    visible: window.present && opacity > 0
++    // derek.dock: the glass shelf (MacShelf.qml) stands in for the mist.
++    visible: false
+     opacity: 1 - body.tuck / (window.slotSize + window.gap)
+     x: window.vertical ? (window.position === "left" ? 0 : window.width - width) : body.x - reach
+     y: window.vertical ? body.y - reach : (window.position === "top" ? 0 : window.height - height)
+@@ -535,7 +542,7 @@
+     // one arriving with a switch of workspace, is where it belongs at once.
+     // Switching happens all day, and a dock sliding off as the windows come
+     // in says nothing about where either went.
+-    readonly property real tuckTarget: window.tucked ? window.slotSize + window.gap : 0
++    readonly property real tuckTarget: window.tucked ? window.slotSize + window.gap + window.shelfPad : 0
+     property real tuck: 0
+     // The workspace the dock has been placed on. It follows a switch only
+     // once everything the switch changes has settled, so whatever comes of
+@@ -609,10 +616,13 @@
+       }
+     }
+ 
++    MacShelf { id: macShelf; dockWindow: window }
++
+     Grid {
+       id: slots
+       anchors.centerIn: parent
+-      columns: window.vertical ? 1 : appRepeater.count + 1
++      // derek.dock: + 2 for the apps button and the Trash at the far end.
++      columns: window.vertical ? 1 : appRepeater.count + 2
+ 
+       AppsSlot {}
+ 
+@@ -622,6 +632,8 @@
+ 
+         delegate: AppSlot {}
+       }
++
++      MacTrash { dockWindow: window; hover: bodyHover; edge: edgeTrigger }
+     }
+   }
+ 
+@@ -722,6 +734,16 @@
+       if (window.dock) window.dock.openApps()
+     }
+ 
++    z: hovered ? 1 : 0
++
++    MacSlotDecor {
++      id: appsMac
++      dockWindow: window
++      slot: appsSlot
++      hover: bodyHover
++      label: "Apps"
++    }
++
+     // A grid of app squares reads as "all apps" in any icon theme. Drawn
+     // rather than taken from a font, so its edges stay crisp on the
+     // transparent dock and it fills its slot like the app icons beside it.
+@@ -730,7 +752,7 @@
+       y: window.iconInset
+       width: window.iconSize
+       height: window.iconSize
+-      scale: appsSlot.hovered ? 1.15 : 1
++      scale: appsMac.magnification
+       transformOrigin: window.popOrigin
+ 
+       Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+@@ -790,7 +812,7 @@
+       NumberAnimation { duration: Style.duration(150); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+     }
+ 
+-    z: lifted ? 1 : 0
++    z: lifted ? 2 : hovered ? 1 : 0
+ 
+     // The slot, and the pointer handling in it, stays where it is; only the
+     // icon moves. Reading the pointer through a slot that moves with it would
+@@ -863,12 +885,24 @@
+         x: window.vertical ? 0 : appSlot.displayedShift
+         y: window.vertical ? appSlot.displayedShift : 0
+       }
+-      scale: appSlot.lifted || appSlot.hovered ? 1.15 : 1
++      scale: appSlot.lifted ? 1.15 : appMac.magnification
+       transformOrigin: window.popOrigin
+ 
+       Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+     }
+ 
++    MacSlotDecor {
++      id: appMac
++      dockWindow: window
++      slot: appSlot
++      hover: bodyHover
++      item: appSlot.modelData
++      label: {
++        var entry = window.dock && appSlot.modelData ? window.dock.entryFor(appSlot.modelData) : null
++        return entry && entry.name ? entry.name : appSlot.key
++      }
++    }
++
+     // With animations off it holds still rather than spinning through
+     // zero-length steps.
+     SequentialAnimation {
