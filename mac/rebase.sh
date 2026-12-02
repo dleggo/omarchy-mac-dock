@@ -1,7 +1,7 @@
 #!/bin/bash
-# Keeps derek.dock (the macOS-style dock) in step with Omarchy's stock dock.
+# Keeps mac.dock (the macOS-style dock) in step with Omarchy's stock dock.
 #
-# Run by ~/.config/omarchy/hooks/post-update.d/derek-dock-rebase after every
+# Run by ~/.config/omarchy/hooks/post-update.d/mac-dock-rebase after every
 # `omarchy update`, and by post-boot.d in case the omarchy package was updated
 # some other way. Safe to run by hand at any time; it does nothing when the
 # stock dock has not changed.
@@ -14,7 +14,7 @@
 
 set -uo pipefail
 
-PLUGIN_ID=derek.dock
+PLUGIN_ID=mac.dock
 SOURCE_ID=omarchy.dock
 CLONE="$HOME/.config/omarchy/plugins/$PLUGIN_ID"
 BASE="$CLONE/mac/base"
@@ -23,7 +23,7 @@ EDITED=(Dock.qml DockWindow.qml)   # the stock files the clone edits
 
 notify() { omarchy-notification-send -g 󰀻 "$@" >/dev/null 2>&1 || true; }
 
-[[ -d $CLONE && -d $BASE && -d $STOCK ]] || { echo "derek.dock rebase: missing $CLONE, $BASE or $STOCK" >&2; exit 0; }
+[[ -d $CLONE && -d $BASE && -d $STOCK ]] || { echo "mac.dock rebase: missing $CLONE, $BASE or $STOCK" >&2; exit 0; }
 
 # Nothing changed upstream since the last build.
 if diff -rq "$STOCK" "$BASE" >/dev/null 2>&1; then
@@ -59,7 +59,7 @@ while IFS= read -r -d '' path; do
 done < <(find "$BASE" -type f -print0)
 
 if (( ${#conflicts[@]} )); then
-  echo "derek.dock rebase: conflicts in ${conflicts[*]}; switching back to the stock dock" >&2
+  echo "mac.dock rebase: conflicts in ${conflicts[*]}; switching back to the stock dock" >&2
   omarchy-plugin-disable "$PLUGIN_ID" >/dev/null 2>&1 || true
   notify "macOS dock paused" "Omarchy's dock changed in ways the macOS edits can't merge (${conflicts[*]}). The stock dock is back; ask Claude to rebase $CLONE/mac."
   exit 0
@@ -71,7 +71,7 @@ jq --arg id "$PLUGIN_ID" --arg source "$SOURCE_ID" '
   .id = $id | .name = "My Dock"
   | .omarchy = ((if (.omarchy | type) == "object" then .omarchy else {} end) + { clonedFrom: $source })
   | del(.omarchy.clonePaths)
-' "$STOCK/manifest.json" >"$stage/manifest.json" || { echo "derek.dock rebase: manifest failed" >&2; exit 0; }
+' "$STOCK/manifest.json" >"$stage/manifest.json" || { echo "mac.dock rebase: manifest failed" >&2; exit 0; }
 
 # Record the new base, then swap the merged files in.
 rm -rf "$stage/mac/base"
@@ -88,7 +88,7 @@ while IFS= read -r -d '' path; do
   [[ -e $stage/$rel ]] || rm -f "$path"
 done < <(find "$CLONE" -type f -print0)
 
-echo "derek.dock rebased onto the stock dock of Omarchy $(cat "$CLONE/mac/base-version" 2>/dev/null)"
+echo "mac.dock rebased onto the stock dock of Omarchy $(cat "$CLONE/mac/base-version" 2>/dev/null)"
 # The shell keeps a plugin's old code after its files change, so restart it
 # when there is one running.
 if pgrep -f "quickshell.*omarchy/shell" >/dev/null; then

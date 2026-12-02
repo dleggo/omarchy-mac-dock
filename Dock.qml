@@ -17,7 +17,7 @@ Item {
   property var manifest: null
 
   readonly property var appLibrary: shell ? shell.appLibrary : null
-  // derek.dock: a cloned plugin is handed a shell without shellConfig, so the
+  // mac.dock: a cloned plugin is handed a shell without shellConfig, so the
   // clone reads the dock settings from shell.json itself (mac/README.md).
   WatchedFile { id: userShellFile; path: Quickshell.env("HOME") + "/.config/omarchy/shell.json" }
   WatchedFile { id: defaultShellFile; path: (Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy") + "/config/omarchy/shell.json" }

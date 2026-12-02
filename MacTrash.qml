@@ -6,7 +6,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 
-// derek.dock: the Trash at the far end of the dock, past a divider, as on
+// mac.dock: the Trash at the far end of the dock, past a divider, as on
 // macOS. Files dropped on it go to the freedesktop trash (gio trash), the same
 // one Folio shows and restores from, so nothing is ever deleted outright. A
 // click opens the trash in Folio. A file dragged to the screen edge brings an

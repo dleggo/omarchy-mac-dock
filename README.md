@@ -77,7 +77,7 @@ do, it pauses itself and the `else` blur takes over.
 
     omarchy plugin add https://github.com/dleggo/omarchy-mac-dock --enable
 
-The plugin's id is `derek.dock` and it declares itself a clone of `omarchy.dock`,
+The plugin's id is `mac.dock` and it declares itself a clone of `omarchy.dock`,
 so enabling it replaces the stock dock. Your pins, visibility and position still
 come from Omarchy's usual dock settings (`omarchy dock ...`).
 
@@ -88,11 +88,11 @@ against `mac/base/`). If the stock dock hasn't changed, it does nothing. On a
 conflict it changes nothing, disables the clone (so the stock dock comes back),
 and sends a notification. Run it by hand, or install it as hooks:
 
-    omarchy hook install post-update ~/.config/omarchy/plugins/derek.dock/mac/derek-dock-rebase
-    omarchy hook install post-boot   ~/.config/omarchy/plugins/derek.dock/mac/derek-dock-rebase
+    omarchy hook install post-update ~/.config/omarchy/plugins/mac.dock/mac/mac-dock-rebase
+    omarchy hook install post-boot   ~/.config/omarchy/plugins/mac.dock/mac/mac-dock-rebase
 
 Pick one way to update. The rebase edits the plugin's files in place, so once it
-has run, `omarchy plugin update derek.dock` can't fast-forward. If you'd rather
+has run, `omarchy plugin update mac.dock` can't fast-forward. If you'd rather
 just pull this repo's updates, skip the hooks.
 
 After editing any QML here, run `omarchy restart shell`: the shell keeps a
@@ -112,8 +112,8 @@ plugin's old code.
 
 ## Undo
 
-    omarchy plugin disable derek.dock     # the stock dock comes back
-    omarchy plugin remove derek.dock      # delete the clone
+    omarchy plugin disable mac.dock     # the stock dock comes back
+    omarchy plugin remove mac.dock      # delete the clone
 
 Then remove the `hg.layer("omarchy-dock", ...)` line and the `else` blur block
 from your Hyprland config.

@@ -2,7 +2,7 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 
-// derek.dock: the macOS touches on one dock slot. The running dot between the
+// mac.dock: the macOS touches on one dock slot. The running dot between the
 // icon and the screen edge, the app's name over the icon on hover, the divider
 // before running apps that are not kept in the dock, and the magnification the
 // slot's icon reads for its scale. Slots keep their size, so the stock drag,

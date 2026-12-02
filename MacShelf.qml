@@ -2,7 +2,7 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 
-// derek.dock: the macOS-style shelf behind the dock's icons, a rounded,
+// mac.dock: the macOS-style shelf behind the dock's icons, a rounded,
 // see-through slab floating just off the screen edge. hyprglass turns what
 // this draws into Liquid Glass (hg.layer "omarchy-dock" in
 // ~/.config/hypr/hyprglass.lua); without hyprglass, Hyprland blurs it.

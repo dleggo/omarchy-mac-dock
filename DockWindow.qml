@@ -78,7 +78,7 @@ PanelWindow {
   readonly property bool tucked: autohide && !(revealed || menuOpen || dragging || movingDock || holdOpen || insertIndex >= 0)
   readonly property bool contentShown: shown && !tucked
 
-  // derek.dock: room between the icons and the shelf's edge, beyond the
+  // mac.dock: room between the icons and the shelf's edge, beyond the
   // slots' own inset. The shelf grows outward by this, so the gap grows with
   // it and the shelf still floats Style.spacing.md off the screen edge.
   readonly property int shelfPad: Style.spacing.md
@@ -455,7 +455,7 @@ PanelWindow {
     Component.onCompleted: placeDense()
     property color tint: Commons.Color.background
 
-    // derek.dock: the glass shelf (MacShelf.qml) stands in for the mist.
+    // mac.dock: the glass shelf (MacShelf.qml) stands in for the mist.
     visible: false
     opacity: 1 - body.tuck / (window.slotSize + window.gap)
     x: window.vertical ? (window.position === "left" ? 0 : window.width - width) : body.x - reach
@@ -621,7 +621,7 @@ PanelWindow {
     Grid {
       id: slots
       anchors.centerIn: parent
-      // derek.dock: + 2 for the apps button and the Trash at the far end.
+      // mac.dock: + 2 for the apps button and the Trash at the far end.
       columns: window.vertical ? 1 : appRepeater.count + 2
 
       AppsSlot {}
