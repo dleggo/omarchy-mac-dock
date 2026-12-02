@@ -83,22 +83,15 @@ come from Omarchy's usual dock settings (`omarchy dock ...`).
 
 ## Staying current
 
-`mac/rebase.sh` 3-way merges a newer stock dock into the clone (`git merge-file`
-against `mac/base/`). If the stock dock hasn't changed, it does nothing. On a
-conflict it changes nothing, disables the clone (so the stock dock comes back),
-and sends a notification. Run it by hand, or install it as hooks:
+This plugin is rebased routinely onto Omarchy's stock dock after Omarchy
+updates, so it picks up upstream dock changes. Pull the latest with:
 
-    omarchy hook install post-update ~/.config/omarchy/plugins/mac.dock/mac/mac-dock-rebase
-    omarchy hook install post-boot   ~/.config/omarchy/plugins/mac.dock/mac/mac-dock-rebase
+    omarchy plugin update mac.dock
 
-Pick one way to update. The rebase edits the plugin's files in place, so once it
-has run, `omarchy plugin update mac.dock` can't fast-forward. If you'd rather
-just pull this repo's updates, skip the hooks.
+## Tuning
 
 After editing any QML here, run `omarchy restart shell`: the shell keeps a
 plugin's old code.
-
-## Tuning
 
 - magnification: `peak` / `reach` in `MacSlotDecor.qml` (off is `peak: 1`; 1.4 is
   the most before icons touch)

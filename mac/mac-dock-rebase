@@ -1,7 +1,0 @@
-#!/bin/bash
-# Keep the macOS-style dock (mac.dock) in step with Omarchy's stock dock:
-# merges stock dock changes into the clone, or falls back to the stock dock if
-# they conflict. Does nothing when the stock dock hasn't changed.
-script="$HOME/.config/omarchy/plugins/mac.dock/mac/rebase.sh"
-[[ -f $script ]] && bash "$script"
-exit 0
