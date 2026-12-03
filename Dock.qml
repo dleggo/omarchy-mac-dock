@@ -442,6 +442,8 @@ Item {
         Hyprland.refreshWorkspaces()
         Hyprland.refreshToplevels()
       }
+      // mac.dock: nor whether a window floats, which first-app goes by.
+      else if (name === "openwindow" || name === "changefloatingmode") Hyprland.refreshToplevels()
     }
   }
 

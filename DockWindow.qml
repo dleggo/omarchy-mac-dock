@@ -60,6 +60,19 @@ PanelWindow {
     }
     return false
   }
+  // mac.dock: whether the workspace has a tiled window, which first-app hides
+  // for. Floating windows leave the dock out, as on a Mac. A window Hyprland
+  // has not described yet counts as tiled, as stock counts every window.
+  readonly property bool tiledOccupied: {
+    var toplevels = Hyprland.toplevels.values
+    for (var i = 0; i < toplevels.length; i++) {
+      var toplevel = toplevels[i]
+      if (!toplevel.workspace || toplevel.workspace.id !== workspaceId) continue
+      var ipc = toplevel.lastIpcObject
+      if (!ipc || ipc.floating !== true) return true
+    }
+    return false
+  }
   // An auto dock is glassy once its workspace has a window, and clear on
   // the wallpaper of an empty one.
   readonly property bool glassy: !!dock && (dock.background === "glassy" || (dock.background === "auto" && occupied))
@@ -71,7 +84,7 @@ PanelWindow {
   // something, and hides once the workspace has a window. It can also be set to
   // stay out always or to hide always. A maximized window hides it either way,
   // so it can still be called up.
-  readonly property bool autohide: !!dock && (dock.visibility === "hidden" || fullscreenMode === 1 || (dock.visibility === "first-app" && occupied))
+  readonly property bool autohide: !!dock && (dock.visibility === "hidden" || fullscreenMode === 1 || (dock.visibility === "first-app" && tiledOccupied))
   property bool revealed: false
   readonly property bool menuOpen: menuItem !== null || settingsMenu
   readonly property bool tucked: autohide && !(revealed || menuOpen || dragging || movingDock || holdOpen || insertIndex >= 0)

@@ -36,3 +36,12 @@
    readonly property string position: DockModel.normalizePosition(dockConfig.position)
    readonly property bool vertical: DockModel.isVertical(position)
    readonly property string visibility: DockModel.normalizeVisibility(dockConfig.visibility, dockConfig.autohide)
+@@ -426,6 +442,8 @@
+         Hyprland.refreshWorkspaces()
+         Hyprland.refreshToplevels()
+       }
++      // mac.dock: nor whether a window floats, which first-app goes by.
++      else if (name === "openwindow" || name === "changefloatingmode") Hyprland.refreshToplevels()
+     }
+   }
+ 

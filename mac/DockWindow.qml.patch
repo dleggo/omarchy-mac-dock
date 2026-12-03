@@ -1,6 +1,33 @@
 --- a/DockWindow.qml
 +++ b/DockWindow.qml
-@@ -77,7 +77,12 @@
+@@ -60,6 +60,19 @@
+     }
+     return false
+   }
++  // mac.dock: whether the workspace has a tiled window, which first-app hides
++  // for. Floating windows leave the dock out, as on a Mac. A window Hyprland
++  // has not described yet counts as tiled, as stock counts every window.
++  readonly property bool tiledOccupied: {
++    var toplevels = Hyprland.toplevels.values
++    for (var i = 0; i < toplevels.length; i++) {
++      var toplevel = toplevels[i]
++      if (!toplevel.workspace || toplevel.workspace.id !== workspaceId) continue
++      var ipc = toplevel.lastIpcObject
++      if (!ipc || ipc.floating !== true) return true
++    }
++    return false
++  }
+   // An auto dock is glassy once its workspace has a window, and clear on
+   // the wallpaper of an empty one.
+   readonly property bool glassy: !!dock && (dock.background === "glassy" || (dock.background === "auto" && occupied))
+@@ -71,13 +84,18 @@
+   // something, and hides once the workspace has a window. It can also be set to
+   // stay out always or to hide always. A maximized window hides it either way,
+   // so it can still be called up.
+-  readonly property bool autohide: !!dock && (dock.visibility === "hidden" || fullscreenMode === 1 || (dock.visibility === "first-app" && occupied))
++  readonly property bool autohide: !!dock && (dock.visibility === "hidden" || fullscreenMode === 1 || (dock.visibility === "first-app" && tiledOccupied))
+   property bool revealed: false
+   readonly property bool menuOpen: menuItem !== null || settingsMenu
    readonly property bool tucked: autohide && !(revealed || menuOpen || dragging || movingDock || holdOpen || insertIndex >= 0)
    readonly property bool contentShown: shown && !tucked
  
@@ -14,7 +41,7 @@
    readonly property int iconSize: Math.round(36 * Style.fontScale)
    // Each app has a square slot with its icon in the middle, and the slots run
    // straight to the edge of the dock.
-@@ -348,6 +353,8 @@
+@@ -348,6 +366,8 @@
    mask: Region {
      item: window.contentShown ? body : null
  
@@ -23,7 +50,7 @@
      Region { item: window.shown && window.autohide ? edgeTrigger : null }
      Region { item: menu.visible ? menu : null }
      Region { item: submenu.visible ? submenu : null }
-@@ -373,7 +380,10 @@
+@@ -373,7 +393,10 @@
      id: edgeTrigger
  
      readonly property int margin: Math.round((window.slotSize + window.gap) / 2)
@@ -35,7 +62,7 @@
      readonly property int length: (window.vertical ? body.height : body.width) + margin * 2
  
      x: window.position === "left" ? 0 : window.position === "right" ? window.width - depth : body.x - margin
-@@ -409,8 +419,10 @@
+@@ -409,8 +432,10 @@
    // Along a side it is as wide as the slots: icons are as wide as they get
    // more often than as tall, and a slim shelf pinches them.
    Rectangle {
@@ -48,7 +75,7 @@
  
      id: shelf
  
-@@ -434,13 +446,14 @@
+@@ -434,13 +459,14 @@
        function onGlassyChanged() { Qt.callLater(shelf.place) }
      }
  
@@ -67,7 +94,7 @@
      height: window.vertical ? body.height + past * 2 : body.height - inset * 2
    }
  
-@@ -463,7 +476,7 @@
+@@ -463,7 +489,7 @@
      // one arriving with a switch of workspace, is where it belongs at once.
      // Switching happens all day, and a dock sliding off as the windows come
      // in says nothing about where either went.
@@ -76,7 +103,7 @@
      property real tuck: 0
      // The workspace the dock has been placed on. It follows a switch only
      // once everything the switch changes has settled, so whatever comes of
-@@ -540,7 +553,8 @@
+@@ -540,7 +566,8 @@
      Grid {
        id: slots
        anchors.centerIn: parent
@@ -86,7 +113,7 @@
  
        AppsSlot {}
  
-@@ -550,6 +564,8 @@
+@@ -550,6 +577,8 @@
  
          delegate: AppSlot {}
        }
@@ -95,7 +122,7 @@
      }
    }
  
-@@ -650,6 +666,10 @@
+@@ -650,6 +679,10 @@
        if (window.dock) window.dock.openApps()
      }
  
@@ -106,7 +133,7 @@
      // A grid of app squares reads as "all apps" in any icon theme. Drawn
      // rather than taken from a font, so its edges stay crisp on the
      // transparent dock and it fills its slot like the app icons beside it.
-@@ -797,6 +817,19 @@
+@@ -797,6 +830,19 @@
        Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
      }
  

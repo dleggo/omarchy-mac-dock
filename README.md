@@ -16,6 +16,10 @@ close to stock as it can be. It adds:
 - a Trash at the far end (`MacTrash.qml`). Files dropped on it go to the
   freedesktop trash via `gio trash` (restorable from Folio). Clicking it opens the
   trash in Folio. Dragging a file to the screen edge slides an auto-hidden dock out.
+- floating windows don't hide it. With `omarchy dock visibility first-app`
+  the dock stays out until the workspace has a tiled window, as on a Mac
+  (`tiledOccupied` in `DockWindow.qml`). A floating window near the bottom
+  edge sits under the dock.
 - two fixes the clone needs, both in `Dock.qml`, because Omarchy hands cloned
   plugins a cut-down shell API:
   - it has no `shellConfig`, so the clone reads the `dock` section of
