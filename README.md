@@ -1,14 +1,18 @@
 # macOS-style dock for Omarchy
 
-![The dock: a rounded Liquid Glass shelf with running dots, a divider and a Trash](docs/screenshot.png)
+![The dock: a Liquid Glass shelf with running dots, a divider and a Trash](docs/screenshot.png)
 
-A clone of Omarchy's stock dock (`omarchy.dock`, from Omarchy 4.6.0rc2) with:
+A clone of Omarchy's stock dock (`omarchy.dock`, from Omarchy 4.6.0rc3), kept as
+close to stock as it can be. It adds:
 
-- a rounded Liquid Glass shelf floating just off the screen edge, in place of the
-  stock mist (`MacShelf.qml`). The glass itself comes from
-  [hyprglass](https://github.com/hyprnux/hyprglass), so set that up too (below).
-- running dots, hover name labels, optional magnification (off by default), and a
-  divider before running apps that aren't pinned (`MacSlotDecor.qml`)
+- room on the stock glassy shelf: it wraps the icons with padding on every side
+  and floats just off the screen edge, so the running dots sit inside it
+  (`shelfPad` in `DockWindow.qml`). The shelf is the stock one, so
+  `omarchy dock background glassy|auto|none` still chooses when it shows. For
+  Liquid Glass rather than Hyprland's blur, set up
+  [hyprglass](https://github.com/hyprnux/hyprglass) too (below).
+- running dots, hover name labels, and a divider before running apps that
+  aren't pinned (`MacSlotDecor.qml`)
 - a Trash at the far end (`MacTrash.qml`). Files dropped on it go to the
   freedesktop trash via `gio trash` (restorable from Folio). Clicking it opens the
   trash in Folio. Dragging a file to the screen edge slides an auto-hidden dock out.
@@ -17,19 +21,20 @@ A clone of Omarchy's stock dock (`omarchy.dock`, from Omarchy 4.6.0rc2) with:
   `~/.config/omarchy/shell.json` itself. Without it the clone ignores your pins,
   visibility and position.
 
-The stock files are untouched except `Dock.qml` and `DockWindow.qml`. The
-`mac/*.patch` files show those edits, and `mac/base/` is the stock dock they were
-made against.
+The stock files are untouched except `Dock.qml` and `DockWindow.qml`, whose
+edits are commented `mac.dock:`. The `mac/*.patch` files show every edit, and
+`mac/base/` is the stock dock they were made against.
 
 ## Requirements
 
 - Omarchy 4.6 or later (the Quickshell-based shell with plugins)
-- [hyprglass](https://github.com/hyprnux/hyprglass), with layer glass turned on
-  for the `omarchy-dock` layer. Without it the shelf is a flat translucent tint.
+- optional: [hyprglass](https://github.com/hyprnux/hyprglass), with layer glass
+  turned on for the `omarchy-dock` layer. Without it the shelf gets Omarchy's
+  own glassy dock blur.
 
 ## Install
 
-### 1. Set up hyprglass
+### 1. Set up hyprglass (optional)
 
 Install it with hyprpm, which builds it against your Hyprland version:
 
@@ -63,23 +68,22 @@ if hl.plugin.hyprglass then
   -- The dock's layer runs along the whole screen edge; contour masking gives the
   -- shelf, the hover labels and the dock menus each their own glass edge.
   hg.layer("omarchy-dock", { preset = "dock", mask_mode = "contour", mask_threshold = 0.1 })
-else
-  -- hyprglass not loaded (e.g. after a Hyprland upgrade, before `hyprpm update`):
-  -- frost the shelf with Hyprland's own blur instead.
-  hl.layer_rule({ match = { namespace = "^omarchy-dock$" }, blur = true, ignore_alpha = 0.1 })
 end
 ```
 
 After a Hyprland upgrade, run `hyprpm update` to rebuild hyprglass. Until you
-do, it pauses itself and the `else` blur takes over.
+do, it pauses itself and the dock falls back to Omarchy's own glassy blur.
 
 ### 2. Add the dock
 
     omarchy plugin add https://github.com/dleggo/omarchy-mac-dock --enable
 
 The plugin's id is `mac.dock` and it declares itself a clone of `omarchy.dock`,
-so enabling it replaces the stock dock. Your pins, visibility and position still
-come from Omarchy's usual dock settings (`omarchy dock ...`).
+so enabling it replaces the stock dock. Your pins, visibility, position and
+background still come from Omarchy's usual dock settings (`omarchy dock ...`).
+For a shelf that is always there, as on macOS:
+
+    omarchy dock background glassy
 
 ## Staying current
 
@@ -93,13 +97,13 @@ updates, so it picks up upstream dock changes. Pull the latest with:
 After editing any QML here, run `omarchy restart shell`: the shell keeps a
 plugin's old code.
 
-- magnification: `peak` / `reach` in `MacSlotDecor.qml` (off is `peak: 1`; 1.4 is
-  the most before icons touch)
-- shelf tint and border: `color` / `border.color` in `MacShelf.qml`
 - padding between the icons and the shelf edge: `shelfPad` in `DockWindow.qml`
   (`Style.spacing.md`, on top of the slots' own inset)
 - float above the edge: `gap` in `DockWindow.qml` (`Style.spacing.md + shelfPad`;
   keep the `+ shelfPad`)
+- shelf tint and corner radius: the stock `color` / `radius` lines on the shelf
+  in `DockWindow.qml`
+- dots, labels and the divider: `MacSlotDecor.qml`
 - the glass itself: the `dock` preset in your hyprglass config. See the
   [hyprglass options](https://github.com/hyprnux/hyprglass#configuration).
 
@@ -108,8 +112,7 @@ plugin's old code.
     omarchy plugin disable mac.dock     # the stock dock comes back
     omarchy plugin remove mac.dock      # delete the clone
 
-Then remove the `hg.layer("omarchy-dock", ...)` line and the `else` blur block
-from your Hyprland config.
+Then remove the `hg.layer("omarchy-dock", ...)` line from your Hyprland config.
 
 ## License
 

@@ -60,10 +60,9 @@ PanelWindow {
     }
     return false
   }
-  // Whether the dock comes out over windows: tiles run to the screen edges,
-  // and so does a maximized window. A floating workspace's windows go where
-  // they are put, mostly clear of it.
-  readonly property bool overWindows: fullscreenMode === 1 || (!floating && occupied)
+  // An auto dock is glassy once its workspace has a window, and clear on
+  // the wallpaper of an empty one.
+  readonly property bool glassy: !!dock && (dock.background === "glassy" || (dock.background === "auto" && occupied))
   readonly property bool present: !!dock && dock.visibility !== "off" && (floating || !!workspace)
   readonly property bool shown: present && fullscreenMode < 2
   // A hidden dock waits off screen until the pointer reaches its edge, and
@@ -79,8 +78,9 @@ PanelWindow {
   readonly property bool contentShown: shown && !tucked
 
   // mac.dock: room between the icons and the shelf's edge, beyond the
-  // slots' own inset. The shelf grows outward by this, so the gap grows with
-  // it and the shelf still floats Style.spacing.md off the screen edge.
+  // slots' own inset, so the running dots sit inside the shelf. The shelf
+  // grows outward by this, so the gap grows with it and the shelf still
+  // floats Style.spacing.md off the screen edge.
   readonly property int shelfPad: Style.spacing.md
   readonly property int gap: Style.spacing.md + shelfPad
   readonly property int iconSize: Math.round(36 * Style.fontScale)
@@ -234,30 +234,6 @@ PanelWindow {
   // Whether the submenu opens on the near side of the menu, for the rows'
   // marks to point that way.
   readonly property bool submenuBefore: submenu.x < menu.x
-  property string pendingSubmenu: ""
-
-  // The first submenu opens as the pointer arrives. With one open, the way to
-  // its choices can cross another row, so a row has to hold the pointer a
-  // moment before it takes over; one only passed over changes nothing.
-  function hoverSubmenu(name) {
-    if (name === window.openSubmenu) {
-      submenuTimer.stop()
-    } else if (window.openSubmenu === "") {
-      window.openSubmenu = name
-    } else {
-      window.pendingSubmenu = name
-      submenuTimer.restart()
-    }
-  }
-
-  Timer {
-    id: submenuTimer
-    interval: 200
-    onTriggered: {
-      var row = window.pendingSubmenu === "position" ? positionRow : window.pendingSubmenu === "layout" ? layoutRow : visibilityRow
-      if (row.hovered) window.openSubmenu = window.pendingSubmenu
-    }
-  }
 
   onWorkspaceIdChanged: if (dock) dock.readMode(workspaceId)
   onShownChanged: {
@@ -312,7 +288,6 @@ PanelWindow {
   function closeMenu() {
     window.menuItem = null
     window.settingsMenu = false
-    submenuTimer.stop()
     window.openSubmenu = ""
     window.menuSlot = null
     if (window.autohide) hideTimer.restart()
@@ -378,8 +353,8 @@ PanelWindow {
   mask: Region {
     item: window.contentShown ? body : null
 
-    Region { item: window.contentShown ? macShelf : null }
-
+    // mac.dock: the shelf reaches past the icons; clicks there are the dock's.
+    Region { item: window.contentShown && shelf.visible ? shelf : null }
     Region { item: window.shown && window.autohide ? edgeTrigger : null }
     Region { item: menu.visible ? menu : null }
     Region { item: submenu.visible ? submenu : null }
@@ -405,7 +380,10 @@ PanelWindow {
     id: edgeTrigger
 
     readonly property int margin: Math.round((window.slotSize + window.gap) / 2)
-    readonly property int depth: window.tucked ? (window.gap + Style.spacing.xxs) * 2 : window.gap + window.slotSize + margin
+    // mac.dock: tucked, the strip is as thin as stock's (stock's gap is
+    // Style.spacing.xs), so the shelf's wider gap takes no more clicks from
+    // the windows along the edge.
+    readonly property int depth: window.tucked ? (Style.spacing.xs + Style.spacing.xxs) * 2 : window.gap + window.slotSize + margin
     readonly property int length: (window.vertical ? body.height : body.width) + margin * 2
 
     x: window.position === "left" ? 0 : window.position === "right" ? window.width - depth : body.x - margin
@@ -428,99 +406,54 @@ PanelWindow {
     onCleared: window.closeMenu()
   }
 
-  // The dock slides out over windows, where bare icons land on their content
-  // and borders. A mist of the theme's background stands behind them, easing
-  // out to nothing just past the icons and toward both ends, with no outline.
-  // It does only what is needed: over windows it is close to solid through
-  // the icons, so nothing beneath tangles with them; over the wallpaper, where
-  // that would be a slab, it is a shade at half strength. Which one comes from
-  // what the dock already knows, so it costs nothing to decide. It stays put
-  // and clears as the dock tucks away.
-  Canvas {
-    id: mist
+  // A glassy dock stands its icons on a see-through shelf of the theme's
+  // background, which Hyprland blurs behind (the dock-glassy toggle, as for a
+  // glassy bar); a clear one leaves them bare on whatever is under them. An
+  // auto dock goes by its workspace having a window and not by what the
+  // dock is over: any choice made by that was wrong on some window.
+  //
+  // The shelf belongs to the dock, and slides and dims with it. It wraps the
+  // icons and not the slots the icons sit in, so it is slim and stands clear
+  // of the screen edge, with more room past the ends than across: equal
+  // room looks tighter at the ends, where the icons' own shapes fall away.
+  // Along a side it is as wide as the slots: icons are as wide as they get
+  // more often than as tall, and a slim shelf pinches them.
+  Rectangle {
+    // mac.dock: wraps the slots with shelfPad to spare on every side, across
+    // a side dock too, rather than hugging the icons, so the dots fit inside.
+    readonly property int inset: -window.shelfPad
+    readonly property int past: window.shelfPad
 
-    // How far past the dock's ends it runs and how far inward. It dissolves
-    // toward each end over a longer stretch than it overruns, starting under
-    // the last icons, so it ends softly without standing clear of the stack.
-    readonly property real reach: window.slotSize * 0.75
-    readonly property real dissolve: window.slotSize * 1.75
-    readonly property real depth: window.gap + window.slotSize * 1.9
-    // The share of the depth, from the screen edge, the icons stand in.
-    readonly property real ground: (window.gap + window.slotSize * 0.8) / depth
-    // Held as it was under a fullscreen window, like the dock's place.
-    property bool dense: false
-    function placeDense() {
-      if (!window.covered()) dense = window.overWindows
+    id: shelf
+
+    // The window that makes an auto dock glassy can also send the dock
+    // off, and the shelf would flash onto it as it left. A dock on its way out
+    // stays as it was, and has the shelf the next time it comes. Asked once
+    // everything the window changes has settled, in whichever order the
+    // bindings update.
+    property bool on: false
+    readonly property bool leaving: window.tucked && body.tuck < body.tuckTarget
+
+    function place() {
+      if (!(window.glassy && leaving)) on = window.glassy
     }
-    Component.onCompleted: placeDense()
-    property color tint: Commons.Color.background
 
-    // mac.dock: the glass shelf (MacShelf.qml) stands in for the mist.
-    visible: false
-    opacity: 1 - body.tuck / (window.slotSize + window.gap)
-    x: window.vertical ? (window.position === "left" ? 0 : window.width - width) : body.x - reach
-    y: window.vertical ? body.y - reach : (window.position === "top" ? 0 : window.height - height)
-    width: window.vertical ? depth : body.width + reach * 2
-    height: window.vertical ? body.height + reach * 2 : depth
+    onLeavingChanged: place()
+    Component.onCompleted: place()
 
-    // Painted before the frame that shows it: a dock arriving with a switch
-    // of workspace is out at once, and a mist painted a frame behind would
-    // flash the one for the workspace just left.
-    renderStrategy: Canvas.Immediate
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
-    onTintChanged: requestPaint()
-    onDenseChanged: requestPaint()
-    onVisibleChanged: if (visible) requestPaint()
     Connections {
       target: window
-      function onPositionChanged() { mist.requestPaint() }
-      function onOverWindowsChanged() { mist.placeDense() }
-      function onShownChanged() { mist.placeDense() }
+      function onGlassyChanged() { Qt.callLater(shelf.place) }
     }
 
-    // One gradient across the depth, then both ends dissolved out of it, each
-    // along an eased curve in many stops: a few straight segments would show
-    // as bands, and strips painted side by side as stripes.
-    onPaint: {
-      var ctx = getContext("2d")
-      if (!ctx || width <= 0 || height <= 0) return
-      ctx.reset()
-      var rgb = "rgba(" + Math.round(mist.tint.r * 255) + "," + Math.round(mist.tint.g * 255) + "," + Math.round(mist.tint.b * 255) + ","
-      function ease(t) {
-        t = Math.max(0, Math.min(1, t))
-        return t * t * t * (t * (t * 6 - 15) + 10)
-      }
-      var stops = 24
-      var near = window.position === "left" || window.position === "top"
-
-      var across = window.vertical
-        ? ctx.createLinearGradient(near ? 0 : width, 0, near ? width : 0, 0)
-        : ctx.createLinearGradient(0, near ? 0 : height, 0, near ? height : 0)
-      for (var i = 0; i <= stops; i++) {
-        var t = i / stops
-        var cover = mist.dense ? 0.9 * (1 - ease((t - mist.ground) / (1 - mist.ground))) : 0.5 * (1 - ease(t))
-        across.addColorStop(t, rgb + cover.toFixed(4) + ")")
-      }
-      ctx.fillStyle = across
-      ctx.fillRect(0, 0, width, height)
-
-      ctx.globalCompositeOperation = "destination-out"
-      var length = window.vertical ? height : width
-      for (var side = 0; side < 2; side++) {
-        var from = side === 0 ? 0 : length
-        var to = side === 0 ? mist.dissolve : length - mist.dissolve
-        var fade = window.vertical ? ctx.createLinearGradient(0, from, 0, to) : ctx.createLinearGradient(from, 0, to, 0)
-        for (var j = 0; j <= stops; j++) {
-          var u = j / stops
-          fade.addColorStop(u, "rgba(0,0,0," + (1 - ease(u)).toFixed(4) + ")")
-        }
-        ctx.fillStyle = fade
-        var low = Math.min(from, to)
-        if (window.vertical) ctx.fillRect(0, low, width, mist.dissolve)
-        else ctx.fillRect(low, 0, mist.dissolve, height)
-      }
-    }
+    visible: on && window.present && body.tuck < window.slotSize + window.gap + window.shelfPad
+    opacity: body.opacity
+    color: Util.alpha(Commons.Color.background, 0.35)
+    radius: Math.round(window.slotSize * 0.2)
+    x: window.vertical ? body.x + inset : body.x - past
+    y: window.vertical ? body.y - past : body.y + inset
+    width: window.vertical ? body.width - inset * 2 : body.width + past * 2
+    height: window.vertical ? body.height + past * 2 : body.height - inset * 2
   }
 
   Item {
@@ -615,8 +548,6 @@ PanelWindow {
         if (Math.hypot(at.x - window.dropPoint.x, at.y - window.dropPoint.y) > Style.space(4)) window.hoverStale = false
       }
     }
-
-    MacShelf { id: macShelf; dockWindow: window }
 
     Grid {
       id: slots
@@ -734,15 +665,9 @@ PanelWindow {
       if (window.dock) window.dock.openApps()
     }
 
-    z: hovered ? 1 : 0
-
-    MacSlotDecor {
-      id: appsMac
-      dockWindow: window
-      slot: appsSlot
-      hover: bodyHover
-      label: "Apps"
-    }
+    // mac.dock: the hover label. The whole slot shifts here, not just its
+    // icon, so the label needs no shift of its own.
+    MacSlotDecor { dockWindow: window; slot: appsSlot; hover: bodyHover; shift: 0; label: "Apps" }
 
     // A grid of app squares reads as "all apps" in any icon theme. Drawn
     // rather than taken from a font, so its edges stay crisp on the
@@ -752,7 +677,7 @@ PanelWindow {
       y: window.iconInset
       width: window.iconSize
       height: window.iconSize
-      scale: appsMac.magnification
+      scale: appsSlot.hovered ? 1.15 : 1
       transformOrigin: window.popOrigin
 
       Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
@@ -812,7 +737,7 @@ PanelWindow {
       NumberAnimation { duration: Style.duration(150); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
     }
 
-    z: lifted ? 2 : hovered ? 1 : 0
+    z: lifted ? 1 : 0
 
     // The slot, and the pointer handling in it, stays where it is; only the
     // icon moves. Reading the pointer through a slot that moves with it would
@@ -885,14 +810,15 @@ PanelWindow {
         x: window.vertical ? 0 : appSlot.displayedShift
         y: window.vertical ? appSlot.displayedShift : 0
       }
-      scale: appSlot.lifted ? 1.15 : appMac.magnification
+      scale: appSlot.lifted || appSlot.hovered ? 1.15 : 1
       transformOrigin: window.popOrigin
 
       Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
     }
 
+    // mac.dock: the running dot, the hover label, and the divider before
+    // running apps that are not kept in the dock.
     MacSlotDecor {
-      id: appMac
       dockWindow: window
       slot: appSlot
       hover: bodyHover
@@ -1000,7 +926,7 @@ PanelWindow {
         submenu: true
         submenuBefore: window.submenuBefore
         highlighted: window.openSubmenu === "position"
-        onHoveredChanged: if (hovered) window.hoverSubmenu("position")
+        onHoveredChanged: if (hovered) window.openSubmenu = "position"
         onTriggered: window.openSubmenu = "position"
       }
 
@@ -1011,7 +937,7 @@ PanelWindow {
         submenu: true
         submenuBefore: window.submenuBefore
         highlighted: window.openSubmenu === "layout"
-        onHoveredChanged: if (hovered) window.hoverSubmenu("layout")
+        onHoveredChanged: if (hovered) window.openSubmenu = "layout"
         onTriggered: window.openSubmenu = "layout"
       }
 
@@ -1022,8 +948,19 @@ PanelWindow {
         submenu: true
         submenuBefore: window.submenuBefore
         highlighted: window.openSubmenu === "visibility"
-        onHoveredChanged: if (hovered) window.hoverSubmenu("visibility")
+        onHoveredChanged: if (hovered) window.openSubmenu = "visibility"
         onTriggered: window.openSubmenu = "visibility"
+      }
+
+      PopupMenuRow {
+        id: backgroundRow
+        visible: window.settingsMenu
+        text: Commons.I18n.t("dock.background")
+        submenu: true
+        submenuBefore: window.submenuBefore
+        highlighted: window.openSubmenu === "background"
+        onHoveredChanged: if (hovered) window.openSubmenu = "background"
+        onTriggered: window.openSubmenu = "background"
       }
 
       PopupMenuRow {
@@ -1072,6 +1009,7 @@ PanelWindow {
     readonly property Item row: window.openSubmenu === "position" ? positionRow
       : window.openSubmenu === "layout" ? layoutRow
       : window.openSubmenu === "visibility" ? visibilityRow
+      : window.openSubmenu === "background" ? backgroundRow
       : null
 
     visible: menu.visible && window.settingsMenu && !!row
@@ -1137,6 +1075,22 @@ PanelWindow {
           checked: !!window.dock && window.dock.visibility === modelData[0]
           onTriggered: {
             Util.execDetached("omarchy-dock visibility " + modelData[0])
+            window.closeMenu()
+          }
+        }
+      }
+
+      Repeater {
+        model: [["auto", Commons.I18n.t("dock.backgroundAuto")], ["glassy", Commons.I18n.t("dock.backgroundGlassy")], ["none", Commons.I18n.t("dock.backgroundClear")]]
+
+        delegate: PopupMenuRow {
+          required property var modelData
+
+          visible: window.openSubmenu === "background"
+          text: modelData[1]
+          checked: !!window.dock && window.dock.background === modelData[0]
+          onTriggered: {
+            Util.execDetached("omarchy-dock background " + modelData[0])
             window.closeMenu()
           }
         }

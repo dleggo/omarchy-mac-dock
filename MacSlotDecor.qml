@@ -3,51 +3,34 @@ import qs.Commons
 import qs.Commons as Commons
 
 // mac.dock: the macOS touches on one dock slot. The running dot between the
-// icon and the screen edge, the app's name over the icon on hover, the divider
-// before running apps that are not kept in the dock, and the magnification the
-// slot's icon reads for its scale. Slots keep their size, so the stock drag,
-// drop and reorder reckoning is untouched; icons only grow into the padding
-// between them and out past the shelf, away from the screen edge.
+// icon and the shelf's screen-side edge, the app's name over the icon on
+// hover, and the divider before running apps that are not kept in the dock.
+// Nothing here changes a slot's size or the icon in it, so the stock drag,
+// drop and reorder reckoning is untouched.
 Item {
   id: decor
 
   property var dockWindow: null   // DockWindow
-  property var slot: null         // the AppSlot or AppsSlot this sits in
+  property var slot: null         // the AppSlot, AppsSlot or Trash this sits in
   property var hover: null        // DockWindow's body HoverHandler
-  property var item: null         // the dock item (key, pinned, windows); null for the apps button
+  property var item: null         // the dock item (key, pinned, windows); null for the apps button and Trash
   property string label: ""
+  // How far the slot's icon is shifted while apps make room for a drag.
+  property real shift: slot && slot.displayedShift !== undefined ? slot.displayedShift : 0
 
   anchors.fill: parent
 
   readonly property bool vertical: !!dockWindow && dockWindow.vertical
   readonly property string position: dockWindow ? dockWindow.position : "bottom"
-  readonly property int inset: dockWindow ? dockWindow.iconInset : 7
-  readonly property int iconSize: dockWindow ? dockWindow.iconSize : 39
+  readonly property int inset: dockWindow ? dockWindow.iconInset : 6
+  readonly property int iconSize: dockWindow ? dockWindow.iconSize : 36
   readonly property int pad: dockWindow && dockWindow.shelfPad !== undefined ? dockWindow.shelfPad : 0
-  readonly property real shift: slot && slot.displayedShift !== undefined ? slot.displayedShift : 0
-
-  // Magnification: the icon under the pointer grows to `peak`, its neighbours
-  // less along a cosine falloff that ends `reach` away. Off (peak 1) at the
-  // user's request; 1.4 is the most that keeps two icons from touching.
-  readonly property real peak: 1
-  readonly property real reach: dockWindow ? dockWindow.slotSize * 2 : 106
   readonly property bool tracking: !!hover && hover.hovered && !!dockWindow
     && !dockWindow.dragging && !dockWindow.hoverStale && !dockWindow.menuOpen && !dockWindow.tucked
-  readonly property real distance: {
-    if (!tracking || !slot) return reach
-    var at = hover.point.position
-    var along = vertical ? at.y : at.x
-    var center = vertical ? slot.y + slot.height / 2 : slot.x + slot.width / 2
-    return Math.abs(along - center)
-  }
-  readonly property real magnification: Style.reduceMotion || distance >= reach ? 1
-    : 1 + (peak - 1) * (0.5 + 0.5 * Math.cos(Math.PI * distance / reach))
 
-  // Running dot, centred in the shelf's padding between the icon and the
-  // shelf's screen-side edge, which lies `pad` beyond the slot.
+  // Running dot, centred in the room between the icon and the shelf's
+  // screen-side edge, which lies `pad` beyond the slot.
   Rectangle {
-    id: dot
-
     readonly property int size: Math.max(3, Math.round(decor.inset * 0.6))
     readonly property real middle: (decor.inset + decor.pad - size) / 2
 
@@ -83,11 +66,8 @@ Item {
 
   // The app's name over the icon while the pointer is on it, as macOS shows it.
   Rectangle {
-    id: tag
-
-    // Clear of whichever reaches further inward: the shelf, or a magnified icon.
-    readonly property real lift: Math.max(decor.inset + decor.iconSize * decor.magnification,
-      decor.inset * 2 + decor.iconSize + decor.pad) + Style.spacing.lg
+    // Clear of the shelf, with room to spare.
+    readonly property real lift: decor.inset * 2 + decor.iconSize + decor.pad + Style.spacing.lg
 
     opacity: !!decor.slot && decor.slot.hovered && decor.label !== "" && decor.tracking ? 1 : 0
     visible: opacity > 0

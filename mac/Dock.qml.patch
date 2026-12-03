@@ -7,7 +7,7 @@
 -  readonly property var dockConfig: shell && shell.shellConfig && shell.shellConfig.dock ? shell.shellConfig.dock : ({})
 -  readonly property var defaultDockConfig: shell && shell.defaultsConfig && shell.defaultsConfig.dock ? shell.defaultsConfig.dock : ({})
 +  // mac.dock: a cloned plugin is handed a shell without shellConfig, so the
-+  // clone reads the dock settings from shell.json itself (mac/README.md).
++  // clone reads the dock settings from shell.json itself (README.md).
 +  WatchedFile { id: userShellFile; path: Quickshell.env("HOME") + "/.config/omarchy/shell.json" }
 +  WatchedFile { id: defaultShellFile; path: (Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy") + "/config/omarchy/shell.json" }
 +  function dockSectionOf(text) {
