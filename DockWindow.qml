@@ -448,7 +448,8 @@ PanelWindow {
 
     visible: on && window.present && body.tuck < window.slotSize + window.gap + window.shelfPad
     opacity: body.opacity
-    color: Util.alpha(Commons.Color.background, 0.35)
+    // mac.dock: a faint fill, for clear glass rather than frosted (stock 0.35).
+    color: Util.alpha(Commons.Color.background, 0.12)
     radius: Math.round(window.slotSize * 0.2)
     x: window.vertical ? body.x + inset : body.x - past
     y: window.vertical ? body.y - past : body.y + inset

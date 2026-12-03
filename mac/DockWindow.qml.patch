@@ -48,14 +48,16 @@
  
      id: shelf
  
-@@ -434,13 +446,13 @@
+@@ -434,13 +446,14 @@
        function onGlassyChanged() { Qt.callLater(shelf.place) }
      }
  
 -    visible: on && window.present && body.tuck < window.slotSize + window.gap
 +    visible: on && window.present && body.tuck < window.slotSize + window.gap + window.shelfPad
      opacity: body.opacity
-     color: Util.alpha(Commons.Color.background, 0.35)
+-    color: Util.alpha(Commons.Color.background, 0.35)
++    // mac.dock: a faint fill, for clear glass rather than frosted (stock 0.35).
++    color: Util.alpha(Commons.Color.background, 0.12)
      radius: Math.round(window.slotSize * 0.2)
 -    x: window.vertical ? body.x : body.x - past
 +    x: window.vertical ? body.x + inset : body.x - past
@@ -65,7 +67,7 @@
      height: window.vertical ? body.height + past * 2 : body.height - inset * 2
    }
  
-@@ -463,7 +475,7 @@
+@@ -463,7 +476,7 @@
      // one arriving with a switch of workspace, is where it belongs at once.
      // Switching happens all day, and a dock sliding off as the windows come
      // in says nothing about where either went.
@@ -74,7 +76,7 @@
      property real tuck: 0
      // The workspace the dock has been placed on. It follows a switch only
      // once everything the switch changes has settled, so whatever comes of
-@@ -540,7 +552,8 @@
+@@ -540,7 +553,8 @@
      Grid {
        id: slots
        anchors.centerIn: parent
@@ -84,7 +86,7 @@
  
        AppsSlot {}
  
-@@ -550,6 +563,8 @@
+@@ -550,6 +564,8 @@
  
          delegate: AppSlot {}
        }
@@ -93,7 +95,7 @@
      }
    }
  
-@@ -650,6 +665,10 @@
+@@ -650,6 +666,10 @@
        if (window.dock) window.dock.openApps()
      }
  
@@ -104,7 +106,7 @@
      // A grid of app squares reads as "all apps" in any icon theme. Drawn
      // rather than taken from a font, so its edges stay crisp on the
      // transparent dock and it fills its slot like the app icons beside it.
-@@ -797,6 +816,19 @@
+@@ -797,6 +817,19 @@
        Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
      }
  

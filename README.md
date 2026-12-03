@@ -56,18 +56,24 @@ if hl.plugin.hyprglass then
 
   hg.config({ layers = { enabled = true } })
 
-  -- Apple-like glass: hyprglass's "pomme" preset with a crisp lens rim,
-  -- sized for a small surface.
+  -- Clear Apple-like glass: hyprglass's "pomme" preset with a crisp lens rim,
+  -- sized for a small surface, and most of its frosting taken out.
   hg.preset("dock", {
     inherits = "pomme",
     edge_height = 20,
     edge_thickness_px = 14,
     fresnel_reflection = 0.3,
+    blur_strength = 0.25,                 -- ~3px (pomme: 1.0, ~12px)
+    brightness = 1.0,                     -- pomme dims light themes to 0.8
+    contrast = 1.0,
+    light = { tint_color = 0xffffff14 },  -- ~8% white wash (pomme: ~42%)
+    dark = { tint_color = 0x1a1a1a14 },   -- ~8% charcoal wash (pomme: ~29%)
   })
 
   -- The dock's layer runs along the whole screen edge; contour masking gives the
-  -- shelf, the hover labels and the dock menus each their own glass edge.
-  hg.layer("omarchy-dock", { preset = "dock", mask_mode = "contour", mask_threshold = 0.1 })
+  -- shelf, the hover labels and the dock menus each their own glass edge. The
+  -- shelf's fill is ~12% alpha, so the threshold sits below it.
+  hg.layer("omarchy-dock", { preset = "dock", mask_mode = "contour", mask_threshold = 0.05 })
 end
 ```
 
@@ -101,10 +107,12 @@ plugin's old code.
   (`Style.spacing.md`, on top of the slots' own inset)
 - float above the edge: `gap` in `DockWindow.qml` (`Style.spacing.md + shelfPad`;
   keep the `+ shelfPad`)
-- shelf tint and corner radius: the stock `color` / `radius` lines on the shelf
-  in `DockWindow.qml`
+- shelf fill and corner radius: the `color` / `radius` lines on the shelf in
+  `DockWindow.qml`. The fill is 12% of the theme background (stock: 35%), for
+  clear glass. Keep it above the hyprglass `mask_threshold`, or the glass goes.
+- how frosted the glass is: `blur_strength` and `tint_color` in the `dock` preset
 - dots, labels and the divider: `MacSlotDecor.qml`
-- the glass itself: the `dock` preset in your hyprglass config. See the
+- the rest of the glass: the `dock` preset in your hyprglass config. See the
   [hyprglass options](https://github.com/hyprnux/hyprglass#configuration).
 
 ## Undo
