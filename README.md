@@ -16,10 +16,16 @@ close to stock as it can be. It adds:
 - a Trash at the far end (`MacTrash.qml`). Files dropped on it go to the
   freedesktop trash via `gio trash` (restorable from Folio). Clicking it opens the
   trash in Folio. Dragging a file to the screen edge slides an auto-hidden dock out.
-- a fix the clone needs: Omarchy gives cloned plugins a shell API without
-  `shellConfig`, so `Dock.qml` reads the `dock` section of
-  `~/.config/omarchy/shell.json` itself. Without it the clone ignores your pins,
-  visibility and position.
+- two fixes the clone needs, both in `Dock.qml`, because Omarchy hands cloned
+  plugins a cut-down shell API:
+  - it has no `shellConfig`, so the clone reads the `dock` section of
+    `~/.config/omarchy/shell.json` itself. Without it the clone ignores your
+    pins, visibility and position.
+  - it has no app library unless the plugin is a menu, so the clone runs its
+    own copy of the shell's `AppLibrary`. Without it clicking an app only
+    pulses its icon, and the app grid is empty. The one thing missing is the
+    "launching" notice for a slow app, which Omarchy doesn't let a dock clone
+    show.
 
 The stock files are untouched except `Dock.qml` and `DockWindow.qml`, whose
 edits are commented `mac.dock:`. The `mac/*.patch` files show every edit, and

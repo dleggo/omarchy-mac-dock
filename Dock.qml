@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import qs.Commons
+import qs.services
 import "DockModel.js" as DockModel
 
 // An app dock: pinned apps, running apps, and a grid of every app. A floating
@@ -16,7 +17,15 @@ Item {
   property var shell: null
   property var manifest: null
 
-  readonly property var appLibrary: shell ? shell.appLibrary : null
+  // mac.dock: the shell gives a plugin its app library only if the plugin is
+  // a menu, so a clone of the dock gets none and can't launch anything. The
+  // clone runs its own copy of the shell's AppLibrary instead (README.md).
+  readonly property var appLibrary: shell && shell.appLibrary ? shell.appLibrary : ownAppLibrary.item
+  Loader {
+    id: ownAppLibrary
+    active: !(root.shell && root.shell.appLibrary)
+    sourceComponent: AppLibrary { shell: root.shell }
+  }
   // mac.dock: a cloned plugin is handed a shell without shellConfig, so the
   // clone reads the dock settings from shell.json itself (README.md).
   WatchedFile { id: userShellFile; path: Quickshell.env("HOME") + "/.config/omarchy/shell.json" }
