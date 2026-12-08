@@ -30,9 +30,13 @@ close to stock as it can be. It adds:
     pulses its icon, and the app grid is empty. The one thing missing is the
     "launching" notice for a slow app, which Omarchy doesn't let a dock clone
     show.
+- a fix for a stock bug: after a display disconnects and comes back (some
+  monitors drop off whenever the screen locks), the dock could stay hidden
+  until the shell restarted. It looks up its Hyprland monitor again whenever
+  the monitor list changes (`DockWindow.qml`, `DockMovePreview.qml`).
 
-The stock files are untouched except `Dock.qml` and `DockWindow.qml`, whose
-edits are commented `mac.dock:`. The `mac/*.patch` files show every edit, and
+The stock files are untouched except `Dock.qml`, `DockWindow.qml` and
+`DockMovePreview.qml`, whose edits are commented `mac.dock:`. The `mac/*.patch` files show every edit, and
 `mac/base/` is the stock dock they were made against.
 
 ## Requirements

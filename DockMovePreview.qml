@@ -20,7 +20,9 @@ PanelWindow {
 
   readonly property string edge: dock ? dock.moveEdge : ""
   readonly property bool vertical: edge === "left" || edge === "right"
-  readonly property var monitor: Hyprland.monitorFor(screen)
+  // mac.dock: looked up again when Hyprland's monitors change, as in
+  // DockWindow.qml, so a screen that came back keeps clear of the bar.
+  readonly property var monitor: { Hyprland.monitors.values; return Hyprland.monitorFor(screen) }
   // The space other surfaces, such as the bar, reserve: left, top, right,
   // bottom. The dock keeps clear of it, and so does its outline.
   readonly property var reserved: monitor && monitor.lastIpcObject && monitor.lastIpcObject.reserved ? monitor.lastIpcObject.reserved : [0, 0, 0, 0]

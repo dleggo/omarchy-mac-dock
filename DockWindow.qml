@@ -25,7 +25,11 @@ PanelWindow {
 
   readonly property string position: dock ? dock.position : "bottom"
   readonly property bool vertical: dock ? dock.vertical : false
-  readonly property var monitor: Hyprland.monitorFor(screen)
+  // mac.dock: looked up again whenever Hyprland's monitor list changes. A
+  // screen that comes back (a display that drops off on lock) can reach Qt
+  // before Hyprland's IPC has the monitor; the lookup then finds none, and
+  // looked up only once the dock would stay hidden until a shell restart.
+  readonly property var monitor: { Hyprland.monitors.values; return Hyprland.monitorFor(screen) }
   readonly property var workspace: monitor ? monitor.activeWorkspace : null
   readonly property int workspaceId: workspace ? workspace.id : -1
   // The most fullscreen window on the workspace, as Hyprland counts it: 1 is

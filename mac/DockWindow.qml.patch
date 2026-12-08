@@ -1,6 +1,19 @@
 --- a/DockWindow.qml
 +++ b/DockWindow.qml
-@@ -60,6 +60,19 @@
+@@ -25,7 +25,11 @@
+ 
+   readonly property string position: dock ? dock.position : "bottom"
+   readonly property bool vertical: dock ? dock.vertical : false
+-  readonly property var monitor: Hyprland.monitorFor(screen)
++  // mac.dock: looked up again whenever Hyprland's monitor list changes. A
++  // screen that comes back (a display that drops off on lock) can reach Qt
++  // before Hyprland's IPC has the monitor; the lookup then finds none, and
++  // looked up only once the dock would stay hidden until a shell restart.
++  readonly property var monitor: { Hyprland.monitors.values; return Hyprland.monitorFor(screen) }
+   readonly property var workspace: monitor ? monitor.activeWorkspace : null
+   readonly property int workspaceId: workspace ? workspace.id : -1
+   // The most fullscreen window on the workspace, as Hyprland counts it: 1 is
+@@ -60,6 +64,19 @@
      }
      return false
    }
@@ -20,7 +33,7 @@
    // An auto dock is glassy once its workspace has a window, and clear on
    // the wallpaper of an empty one.
    readonly property bool glassy: !!dock && (dock.background === "glassy" || (dock.background === "auto" && occupied))
-@@ -71,13 +84,18 @@
+@@ -71,13 +88,18 @@
    // something, and hides once the workspace has a window. It can also be set to
    // stay out always or to hide always. A maximized window hides it either way,
    // so it can still be called up.
@@ -41,7 +54,7 @@
    readonly property int iconSize: Math.round(36 * Style.fontScale)
    // Each app has a square slot with its icon in the middle, and the slots run
    // straight to the edge of the dock.
-@@ -348,6 +366,8 @@
+@@ -348,6 +370,8 @@
    mask: Region {
      item: window.contentShown ? body : null
  
@@ -50,7 +63,7 @@
      Region { item: window.shown && window.autohide ? edgeTrigger : null }
      Region { item: menu.visible ? menu : null }
      Region { item: submenu.visible ? submenu : null }
-@@ -373,7 +393,10 @@
+@@ -373,7 +397,10 @@
      id: edgeTrigger
  
      readonly property int margin: Math.round((window.slotSize + window.gap) / 2)
@@ -62,7 +75,7 @@
      readonly property int length: (window.vertical ? body.height : body.width) + margin * 2
  
      x: window.position === "left" ? 0 : window.position === "right" ? window.width - depth : body.x - margin
-@@ -409,8 +432,10 @@
+@@ -409,8 +436,10 @@
    // Along a side it is as wide as the slots: icons are as wide as they get
    // more often than as tall, and a slim shelf pinches them.
    Rectangle {
@@ -75,7 +88,7 @@
  
      id: shelf
  
-@@ -434,13 +459,14 @@
+@@ -434,13 +463,14 @@
        function onGlassyChanged() { Qt.callLater(shelf.place) }
      }
  
@@ -94,7 +107,7 @@
      height: window.vertical ? body.height + past * 2 : body.height - inset * 2
    }
  
-@@ -463,7 +489,7 @@
+@@ -463,7 +493,7 @@
      // one arriving with a switch of workspace, is where it belongs at once.
      // Switching happens all day, and a dock sliding off as the windows come
      // in says nothing about where either went.
@@ -103,7 +116,7 @@
      property real tuck: 0
      // The workspace the dock has been placed on. It follows a switch only
      // once everything the switch changes has settled, so whatever comes of
-@@ -540,7 +566,8 @@
+@@ -540,7 +570,8 @@
      Grid {
        id: slots
        anchors.centerIn: parent
@@ -113,7 +126,7 @@
  
        AppsSlot {}
  
-@@ -550,6 +577,8 @@
+@@ -550,6 +581,8 @@
  
          delegate: AppSlot {}
        }
@@ -122,7 +135,7 @@
      }
    }
  
-@@ -650,6 +679,10 @@
+@@ -650,6 +683,10 @@
        if (window.dock) window.dock.openApps()
      }
  
@@ -133,7 +146,7 @@
      // A grid of app squares reads as "all apps" in any icon theme. Drawn
      // rather than taken from a font, so its edges stay crisp on the
      // transparent dock and it fills its slot like the app icons beside it.
-@@ -797,6 +830,19 @@
+@@ -797,6 +834,19 @@
        Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
      }
  
